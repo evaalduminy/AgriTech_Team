@@ -1,0 +1,377 @@
+{
+  "version": "v5",
+  "method": "SHA-256 Clean Deduplication + Balanced 4-Class 2-Domain Replay (600 Clean Uganda + 1,200 Brazil)",
+  "seed": 42,
+  "hyperparameters": {
+    "unfrozen_mobilenetv2_layers": 40,
+    "epochs": 10,
+    "learning_rate": 1e-05,
+    "batch_size": 16,
+    "preprocessing": "1:1 center-crop + MobileNetV2 [-1.0, 1.0]"
+  },
+  "data_split": {
+    "uganda_raw_readable_counts": {
+      "Healthy": 1079,
+      "Fungal_Disease": 1031,
+      "Phoma": 1110
+    },
+    "uganda_raw_total": 3220,
+    "uganda_intra_duplicates_removed": 1394,
+    "uganda_cross_class_hashes_removed": 1,
+    "uganda_cross_class_files_removed": 18,
+    "uganda_clean_unique_counts": {
+      "Healthy": 739,
+      "Fungal_Disease": 616,
+      "Phoma": 453
+    },
+    "uganda_clean_unique_total": 1808,
+    "uganda_adapt_total": 600,
+    "uganda_unseen_test_total": 1208,
+    "uganda_test_class_counts": {
+      "Fungal_Disease": 416,
+      "Healthy": 539,
+      "Miner": 0,
+      "Phoma": 253
+    },
+    "brazil_replay_pool_counts": {
+      "Fungal_Disease": 1199,
+      "Healthy": 874,
+      "Miner": 396,
+      "Phoma": 366
+    },
+    "brazil_replay_total": 1200,
+    "combined_train": 1620,
+    "combined_val": 180,
+    "train_class_counts": {
+      "Fungal_Disease": 450,
+      "Healthy": 450,
+      "Miner": 270,
+      "Phoma": 450
+    },
+    "val_class_counts": {
+      "Fungal_Disease": 50,
+      "Healthy": 50,
+      "Miner": 30,
+      "Phoma": 50
+    },
+    "brazil_blind_test_total": 612,
+    "sha256_leakage_audit": {
+      "train_hashes_unique": 1620,
+      "train_val_hashes_unique": 1800,
+      "uganda_test_hashes_unique": 1208,
+      "brazil_test_hashes_unique": 612,
+      "sha256_overlap_train_vs_uganda_test": 0,
+      "sha256_overlap_trainval_vs_uganda_test": 0,
+      "sha256_overlap_trainval_vs_brazil_test": 0,
+      "path_overlap_trainval_vs_uganda_test": 0,
+      "path_overlap_trainval_vs_brazil_test": 0
+    }
+  },
+  "training_history": {
+    "loss": [
+      0.5543681979179382,
+      0.38014668226242065,
+      0.3247653841972351,
+      0.29480984807014465,
+      0.2796408236026764,
+      0.259417861700058,
+      0.23660199344158173,
+      0.21428850293159485,
+      0.19904541969299316,
+      0.1690540760755539
+    ],
+    "accuracy": [
+      0.8203703761100769,
+      0.8623456954956055,
+      0.88456791639328,
+      0.8858024477958679,
+      0.8956789970397949,
+      0.9055555462837219,
+      0.9154320955276489,
+      0.9209876656532288,
+      0.9320987462997437,
+      0.9419752955436707
+    ],
+    "val_loss": [
+      0.4323331117630005,
+      0.3659190833568573,
+      0.4101639688014984,
+      0.32753095030784607,
+      0.2869212031364441,
+      0.2944873869419098,
+      0.33129647374153137,
+      0.33817389607429504,
+      0.3252928853034973,
+      0.34437939524650574
+    ],
+    "val_accuracy": [
+      0.8722222447395325,
+      0.894444465637207,
+      0.8388888835906982,
+      0.894444465637207,
+      0.9166666865348816,
+      0.9166666865348816,
+      0.8999999761581421,
+      0.8833333253860474,
+      0.8999999761581421,
+      0.8999999761581421
+    ]
+  },
+  "tflite_export": {
+    "path": "c:\\Users\\Hawaa\\.gemini\\antigravity-ide\\scratch\\coffee_leaf_classifier\\coffee_model_adapted_v5.tflite",
+    "artifact_path": "C:\\Users\\Hawaa\\.gemini\\antigravity\\brain\\c1ac15a1-8b0a-4609-9797-f8640de48dff\\coffee_model_adapted_v5.tflite",
+    "size_bytes": 5131248,
+    "size_mb": 4.8935,
+    "tensor_count": 290,
+    "dtype_counts": {
+      "<class 'numpy.float32'>": 180,
+      "<class 'numpy.int32'>": 2,
+      "<class 'numpy.float16'>": 108
+    },
+    "int8_scales": 0
+  },
+  "uganda_clean_eval": {
+    "total_images": 1208,
+    "tflite_correct": 1073,
+    "tflite_accuracy": 88.8245,
+    "keras_accuracy": 88.9901,
+    "keras_tflite_agreement": 99.5033,
+    "max_abs_diff": 0.117099,
+    "uganda_to_miner_fp": 11,
+    "confusion_matrix_3x4": {
+      "Fungal_Disease": [
+        391,
+        11,
+        2,
+        12
+      ],
+      "Healthy": [
+        28,
+        489,
+        3,
+        19
+      ],
+      "Phoma": [
+        48,
+        6,
+        6,
+        193
+      ]
+    },
+    "classification_report": {
+      "Fungal_Disease": {
+        "precision": 0.8372591006423983,
+        "recall": 0.9399038461538461,
+        "f1-score": 0.8856172140430352,
+        "support": 416.0
+      },
+      "Healthy": {
+        "precision": 0.9664031620553359,
+        "recall": 0.9072356215213359,
+        "f1-score": 0.9358851674641149,
+        "support": 539.0
+      },
+      "Phoma": {
+        "precision": 0.8616071428571429,
+        "recall": 0.7628458498023716,
+        "f1-score": 0.8092243186582809,
+        "support": 253.0
+      },
+      "micro avg": {
+        "precision": 0.8964076858813701,
+        "recall": 0.8882450331125827,
+        "f1-score": 0.8923076923076924,
+        "support": 1208.0
+      },
+      "macro avg": {
+        "precision": 0.8884231351849591,
+        "recall": 0.8699951058258512,
+        "f1-score": 0.8769089000551437,
+        "support": 1208.0
+      },
+      "weighted avg": {
+        "precision": 0.8999815375479479,
+        "recall": 0.8882450331125827,
+        "f1-score": 0.8920468699715278,
+        "support": 1208.0
+      }
+    }
+  },
+  "brazil_blind_eval": {
+    "total_images": 612,
+    "tflite_correct": 528,
+    "tflite_accuracy": 86.2745,
+    "keras_accuracy": 85.9477,
+    "keras_tflite_agreement": 99.6732,
+    "miner_recall_tp": 74,
+    "miner_recall_total": 86,
+    "miner_recall_pct": 86.0465,
+    "non_miner_fp_count": 20,
+    "non_miner_total": 526,
+    "non_miner_fp_pct": 3.8023,
+    "non_miner_fp_breakdown": {
+      "Fungal_Disease": {
+        "fp": 18,
+        "total": 259,
+        "fp_pct": 6.95
+      },
+      "Healthy": {
+        "fp": 0,
+        "total": 188,
+        "fp_pct": 0.0
+      },
+      "Phoma": {
+        "fp": 2,
+        "total": 79,
+        "fp_pct": 2.53
+      }
+    },
+    "confusion_matrix_4x4": {
+      "Fungal_Disease": [
+        200,
+        36,
+        18,
+        5
+      ],
+      "Healthy": [
+        4,
+        182,
+        0,
+        2
+      ],
+      "Miner": [
+        5,
+        2,
+        74,
+        5
+      ],
+      "Phoma": [
+        0,
+        5,
+        2,
+        72
+      ]
+    }
+  },
+  "web_miner_eval": {
+    "total": 5,
+    "top1_correct": 4,
+    "accepted_at_085": 3,
+    "details": [
+      {
+        "file": "miner_01_cultivar_a.jpg",
+        "raw_top1_class": "Miner",
+        "raw_confidence": 0.757604,
+        "raw_miner_probability": 0.757604,
+        "pipeline_output": {
+          "status": "Rejected",
+          "stage": "Smart_Rejection_Threshold",
+          "decision": "Uncertain",
+          "gatekeeper_score": 0.9104432463645935,
+          "top_candidate": "Miner",
+          "max_confidence": 0.7576044201850891,
+          "confidence_percent": "75.76%",
+          "probabilities": {
+            "Fungal_Disease": 0.22638797760009766,
+            "Healthy": 0.0040830341167747974,
+            "Miner": 0.7576044201850891,
+            "Phoma": 0.01192457601428032
+          },
+          "message": "تنبيه: الصورة غير واضحة أو أن المرض في مرحلة مبكرة جدا. يرجى إعادة التصوير بإضاءة أفضل والاقتراب من الورقة."
+        }
+      },
+      {
+        "file": "miner_02_cultivar_b.jpg",
+        "raw_top1_class": "Miner",
+        "raw_confidence": 0.997986,
+        "raw_miner_probability": 0.997986,
+        "pipeline_output": {
+          "status": "Accepted",
+          "stage": "Confirmed_Diagnosis",
+          "decision": "Miner",
+          "gatekeeper_score": 0.8271547555923462,
+          "confidence": 0.9979860782623291,
+          "confidence_percent": "99.80%",
+          "probabilities": {
+            "Fungal_Disease": 0.000187083292985335,
+            "Healthy": 7.698273111600429e-05,
+            "Miner": 0.9979860782623291,
+            "Phoma": 0.0017497476655989885
+          },
+          "message": "تم تشخيص الورقة بنجاح: Miner بنسبة ثقة 99.80%."
+        }
+      },
+      {
+        "file": "miner_03_solofertil.jpg",
+        "raw_top1_class": "Fungal_Disease",
+        "raw_confidence": 0.999717,
+        "raw_miner_probability": 1.4e-05,
+        "pipeline_output": {
+          "status": "Accepted",
+          "stage": "Confirmed_Diagnosis",
+          "decision": "Fungal_Disease",
+          "gatekeeper_score": 0.9809765815734863,
+          "confidence": 0.9997174143791199,
+          "confidence_percent": "99.97%",
+          "probabilities": {
+            "Fungal_Disease": 0.9997174143791199,
+            "Healthy": 8.642183820484206e-05,
+            "Miner": 1.4467352229985408e-05,
+            "Phoma": 0.00018173185526393354
+          },
+          "message": "تم تشخيص الورقة بنجاح: Fungal_Disease بنسبة ثقة 99.97%."
+        }
+      },
+      {
+        "file": "miner_04_syngenta.webp",
+        "raw_top1_class": "Miner",
+        "raw_confidence": 0.906565,
+        "raw_miner_probability": 0.906565,
+        "pipeline_output": {
+          "status": "Accepted",
+          "stage": "Confirmed_Diagnosis",
+          "decision": "Miner",
+          "gatekeeper_score": 0.9744276404380798,
+          "confidence": 0.9065653681755066,
+          "confidence_percent": "90.66%",
+          "probabilities": {
+            "Fungal_Disease": 0.03827054053544998,
+            "Healthy": 0.012402983382344246,
+            "Miner": 0.9065653681755066,
+            "Phoma": 0.04276110604405403
+          },
+          "message": "تم تشخيص الورقة بنجاح: Miner بنسبة ثقة 90.66%."
+        }
+      },
+      {
+        "file": "miner_05_rehagro.jpg",
+        "raw_top1_class": "Miner",
+        "raw_confidence": 0.900404,
+        "raw_miner_probability": 0.900404,
+        "pipeline_output": {
+          "status": "Accepted",
+          "stage": "Confirmed_Diagnosis",
+          "decision": "Miner",
+          "gatekeeper_score": 0.9748798608779907,
+          "confidence": 0.900404155254364,
+          "confidence_percent": "90.04%",
+          "probabilities": {
+            "Fungal_Disease": 0.023488707840442657,
+            "Healthy": 0.03840247914195061,
+            "Miner": 0.900404155254364,
+            "Phoma": 0.03770476207137108
+          },
+          "message": "تم تشخيص الورقة بنجاح: Miner بنسبة ثقة 90.04%."
+        }
+      }
+    ]
+  },
+  "promotion_gate": {
+    "sha256_zero_overlap_passed": true,
+    "brazil_non_miner_fp_pct": 3.8023,
+    "brazil_non_miner_fp_target_pct": 5.0,
+    "brazil_non_miner_fp_passed": true,
+    "ready_for_pipeline_update": true
+  },
+  "elapsed_seconds": 675.91
+}

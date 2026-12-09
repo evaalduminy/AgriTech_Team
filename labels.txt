@@ -1,5 +1,4 @@
-Cerscospora
+Fungal_Disease
 Healthy
-Leaf rust
 Miner
 Phoma
