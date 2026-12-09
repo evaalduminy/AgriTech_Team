@@ -5,8 +5,9 @@ import 'package:tflite_flutter/tflite_flutter.dart';
 
 /// خدمة التشخيص الميداني لأمراض أوراق البن باستخدام التكميم المتسلسل ثنائي المراحل
 class CoffeeClassifierService {
-  late final Interpreter _gatekeeperInterpreter;
-  late final Interpreter _diseaseInterpreter;
+  // حقول قابلة للـ null لتفادي أخطاء التهيئة المكررة أو الاستدعاء قبل loadModels()
+  Interpreter? _gatekeeperInterpreter;
+  Interpreter? _diseaseInterpreter;
 
   /// عتبة قبول الحارس الأمني لعزل الصور الخارجة عن النطاق (غير الأوراق)
   static const double gatekeeperThreshold = 0.25;
@@ -14,7 +15,7 @@ class CoffeeClassifierService {
   /// عتبة الثقة التشخيصية الدنيا لاعتماد نتيجة المرض (الرفض الذكي)
   static const double diseaseThreshold = 0.85;
 
-  /// القائمة الرسمية المعتمدة للفئات الأربع النهائية مطابقة لنموذج TFLite
+  /// القائمة الرسمية المعتمدة للفئات الأربع النهائية
   static const List<String> classNames = [
     'Fungal_Disease',
     'Healthy',
@@ -22,43 +23,52 @@ class CoffeeClassifierService {
     'Phoma',
   ];
 
-  /// تحميل نموذجي الحارس الثنائي والمصنف الرباعي المكيف من مجلد الأصول
+  /// تحميل النماذج — آمن لإعادة الاستدعاء بدون انهيار
   Future<void> loadModels() async {
-    _gatekeeperInterpreter = await Interpreter.fromAsset(
+    _gatekeeperInterpreter ??= await Interpreter.fromAsset(
       'assets/gatekeeper_leaf_filter.tflite',
     );
-    _diseaseInterpreter = await Interpreter.fromAsset(
+    _diseaseInterpreter ??= await Interpreter.fromAsset(
       'assets/coffee_model_adapted_v5.tflite',
     );
   }
 
-  /// تحويل قص مربع من الصورة إلى موتر محجّم (224x224) ومطبّع [-1.0, 1.0]
+  /// تحويل قص مربع إلى موتر محجّم (224x224) بالاستيفاء الثنائي ومطبّع [-1.0, 1.0]
   Float32List _encodeResizedTensor(img.Image squareCrop) {
-    final resized = img.copyResize(squareCrop, width: 224, height: 224);
+    final resized = img.copyResize(
+      squareCrop,
+      width: 224,
+      height: 224,
+      interpolation: img.Interpolation.linear,
+    );
     final buffer = Float32List(1 * 224 * 224 * 3);
     int index = 0;
 
-    // معايرة القيم اللونية وفق معيار MobileNetV2
+    // معايرة القيم اللونية وفق معيار MobileNetV2 [-1.0, 1.0] بغض النظر عن عمق البت
     for (int y = 0; y < 224; y++) {
       for (int x = 0; x < 224; x++) {
         final pixel = resized.getPixel(x, y);
-        buffer[index++] = (pixel.r / 127.5) - 1.0;
-        buffer[index++] = (pixel.g / 127.5) - 1.0;
-        buffer[index++] = (pixel.b / 127.5) - 1.0;
+        buffer[index++] = (pixel.rNormalized * 2.0) - 1.0;
+        buffer[index++] = (pixel.gNormalized * 2.0) - 1.0;
+        buffer[index++] = (pixel.bNormalized * 2.0) - 1.0;
       }
     }
     return buffer;
   }
 
-  /// توليد 5 نسخ تعزيز أثناء الاختبار (الأصلية، قلب أفقي، قلب عمودي، تدوير +10، قص مركزي 90%)
+  /// توليد 5 نسخ تعزيز أثناء الاختبار: الأصلية، قلب أفقي، قلب عمودي، تدوير +10، قص مركزي 90%
   List<Float32List> _buildTtaTensors(File imageFile) {
-    final decoded = img.decodeImage(imageFile.readAsBytesSync());
-    if (decoded == null) {
+    final bytes = imageFile.readAsBytesSync();
+    final rawDecoded = img.decodeImage(bytes);
+    if (rawDecoded == null) {
       throw ArgumentError('تعذر فك ترميز ملف الصورة المحدد.');
     }
 
-    // اقتطاع مربع مركزي (1:1) لمنع تشويه النسب الهندسية للورقة
-    final minDim = decoded.width < decoded.height ? decoded.width : decoded.height;
+    // تصحيح اتجاه EXIF لصور كاميرا الهاتف قبل القص المركزي
+    final decoded = img.bakeOrientation(rawDecoded);
+
+    final int minDim =
+        decoded.width < decoded.height ? decoded.width : decoded.height;
     final cropped = img.copyCrop(
       decoded,
       x: (decoded.width - minDim) ~/ 2,
@@ -67,7 +77,6 @@ class CoffeeClassifierService {
       height: minDim,
     );
 
-    // تدوير +10 درجات مع الحفاظ على القص المركزي بنفس الأبعاد المربعة
     final rotatedExpanded = img.copyRotate(
       cropped,
       angle: 10,
@@ -81,9 +90,8 @@ class CoffeeClassifierService {
       height: minDim,
     );
 
-    // القص المركزي بنسبة 90% داخل الإطار المربع
-    final crop90Dim = (minDim * 0.90).round().clamp(1, minDim);
-    final crop90Offset = (minDim - crop90Dim) ~/ 2;
+    final int crop90Dim = (minDim * 0.90).round().clamp(1, minDim).toInt();
+    final int crop90Offset = (minDim - crop90Dim) ~/ 2;
     final centerCrop90 = img.copyCrop(
       cropped,
       x: crop90Offset,
@@ -92,6 +100,7 @@ class CoffeeClassifierService {
       height: crop90Dim,
     );
 
+    // استخدام .clone() ضروري لأن flipHorizontal/flipVertical تعدّل الصورة في مكانها (in-place)
     return [
       _encodeResizedTensor(cropped),
       _encodeResizedTensor(img.flipHorizontal(cropped.clone())),
@@ -101,18 +110,30 @@ class CoffeeClassifierService {
     ];
   }
 
-  /// تنفيذ الاستدلال المتسلسل مع TTA وإرجاع قرار القبول أو الرفض الذكي مع الاحتمالات
+  /// تنفيذ الاستدلال المتسلسل مع TTA وإرجاع قرار القبول أو الرفض الذكي
   Map<String, dynamic> predict(File imageFile) {
-    final ttaTensors = _buildTtaTensors(imageFile);
-    final originalTensor = ttaTensors[0].reshape([1, 224, 224, 3]);
+    final gatekeeper = _gatekeeperInterpreter;
+    final disease = _diseaseInterpreter;
+    if (gatekeeper == null || disease == null) {
+      throw StateError(
+        'لم يتم تحميل النماذج. استدعِ loadModels() قبل الاستدلال.',
+      );
+    }
 
-    // المرحلة الأولى: التحقق من أن الصورة تمثل ورقة نباتية عبر نموذج الحارس
-    final gatekeeperOutput = List.filled(1, 0.0).reshape([1, 1]);
-    _gatekeeperInterpreter.run(originalTensor, gatekeeperOutput);
-    final double gatekeeperScore = (gatekeeperOutput[0][0] as num).toDouble();
+    final ttaTensors = _buildTtaTensors(imageFile);
+
+    // ======= المرحلة 1: الحارس الأمني =======
+    final gatekeeperOutput = <List<double>>[
+      <double>[0.0],
+    ];
+    gatekeeper.run(
+      ttaTensors[0].reshape<double>(<int>[1, 224, 224, 3]),
+      gatekeeperOutput,
+    );
+    final double gatekeeperScore = gatekeeperOutput[0][0];
 
     if (gatekeeperScore < gatekeeperThreshold) {
-      return {
+      return <String, dynamic>{
         'status': 'Rejected',
         'stage': 'Gatekeeper_OOD_Filter',
         'decision': 'Not_A_Leaf',
@@ -121,16 +142,22 @@ class CoffeeClassifierService {
       };
     }
 
-    // المرحلة الثانية: تشغيل النسخ الخمس وحساب متوسط احتمالات Softmax
-    final List<double> probabilities = List.filled(classNames.length, 0.0);
+    // ======= المرحلة 2: التشخيص مع 5x TTA =======
+    final probabilities = List<double>.filled(classNames.length, 0.0);
+
     for (final tensorBuffer in ttaTensors) {
-      final diseaseInput = tensorBuffer.reshape([1, 224, 224, 3]);
-      final diseaseOutput = List.filled(4, 0.0).reshape([1, 4]);
-      _diseaseInterpreter.run(diseaseInput, diseaseOutput);
+      final diseaseOutput = <List<double>>[
+        List<double>.filled(classNames.length, 0.0),
+      ];
+      disease.run(
+        tensorBuffer.reshape<double>(<int>[1, 224, 224, 3]),
+        diseaseOutput,
+      );
       for (int i = 0; i < classNames.length; i++) {
-        probabilities[i] += (diseaseOutput[0][i] as num).toDouble();
+        probabilities[i] += diseaseOutput[0][i];
       }
     }
+
     for (int i = 0; i < classNames.length; i++) {
       probabilities[i] /= ttaTensors.length;
     }
@@ -144,14 +171,12 @@ class CoffeeClassifierService {
       }
     }
 
-    final Map<String, double> probMap = {};
-    for (int i = 0; i < classNames.length; i++) {
-      probMap[classNames[i]] = probabilities[i];
-    }
+    final Map<String, double> probMap = {
+      for (int i = 0; i < classNames.length; i++) classNames[i]: probabilities[i],
+    };
 
-    // تطبيق صمام الرفض الذكي لحماية المزارع من القرارات ضعيفة الثقة
     if (maxConfidence < diseaseThreshold) {
-      return {
+      return <String, dynamic>{
         'status': 'Rejected',
         'stage': 'Smart_Rejection_Threshold',
         'decision': 'Uncertain',
@@ -159,11 +184,12 @@ class CoffeeClassifierService {
         'top_candidate': classNames[bestIndex],
         'confidence': maxConfidence,
         'probabilities': probMap,
-        'message': 'التشخيص غير مؤكد بدقة كافية. يرجى إعادة التصوير بإضاءة أوضح.',
+        'message':
+            'التشخيص غير مؤكد بدقة كافية. يرجى إعادة التصوير بإضاءة أوضح.',
       };
     }
 
-    return {
+    return <String, dynamic>{
       'status': 'Accepted',
       'stage': 'Confirmed_Diagnosis',
       'decision': classNames[bestIndex],
@@ -173,9 +199,11 @@ class CoffeeClassifierService {
     };
   }
 
-  /// تحرير موارد المفسرات عند إغلاق الخدمة
+  /// تحرير الموارد — آمن حتى لو لم تُهيّأ النماذج
   void dispose() {
-    _gatekeeperInterpreter.close();
-    _diseaseInterpreter.close();
+    _gatekeeperInterpreter?.close();
+    _diseaseInterpreter?.close();
+    _gatekeeperInterpreter = null;
+    _diseaseInterpreter = null;
   }
 }
